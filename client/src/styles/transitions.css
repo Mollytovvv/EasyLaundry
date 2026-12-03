@@ -1,0 +1,60 @@
+
+/* =========================================
+   EasyLaundry - Shared Transition Styles
+   ========================================= */
+
+/* Route transitions */
+
+.page-transition {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Modal */
+
+.animated-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(12 24 45 / 48%);
+  backdrop-filter: blur(4px);
+}
+
+.animated-modal-content {
+  width: min(100%, 520px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgb(12 24 45 / 22%);
+}
+
+/* Dropdown */
+
+.animated-dropdown {
+  position: relative;
+  z-index: 50;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+}
+
+/* Small screens */
+
+@media (max-width: 600px) {
+  .animated-modal-overlay {
+    padding: 14px;
+  }
+
+  .animated-modal-content {
+    max-height: calc(100vh - 28px);
+    border-radius: 15px;
+  }
+}

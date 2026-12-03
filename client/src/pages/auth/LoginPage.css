@@ -1,0 +1,170 @@
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.login-form__password {
+  position: relative;
+}
+
+.login-form__password-toggle {
+  position: absolute;
+  right: 13px;
+  bottom: 13px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.login-form__password-toggle:hover {
+  color: var(--color-primary);
+}
+
+.login-form__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -5px;
+}
+
+.login-form__remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.login-form__remember input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.login-form__options > a {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.login-form__options > a:hover,
+.auth-form-footer a:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+/* Divider */
+
+.login-form__divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 3px;
+  color: #A0AEC0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.login-form__divider::before,
+.login-form__divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+/* Google Sign-In */
+
+.login-form__google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 45px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.login-form__google-button:not(:disabled) {
+  cursor: pointer;
+}
+
+.login-form__google-button:not(:disabled):hover {
+  border-color: var(--color-primary);
+  background: rgb(52 120 246 / 4%);
+}
+
+.login-form__google-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.login-form__google-button svg {
+  flex-shrink: 0;
+}
+
+/* Security Notice */
+
+.login-form__security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.login-form__security svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+/* Authentication Footer */
+
+.auth-form-footer a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .login-form {
+    gap: 19px;
+  }
+
+  .login-form__options {
+    align-items: flex-start;
+  }
+
+  .login-form__remember,
+  .login-form__options > a {
+    font-size: 10px;
+  }
+
+  .login-form__google-button {
+    min-height: 43px;
+  }
+}

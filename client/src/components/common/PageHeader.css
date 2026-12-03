@@ -1,0 +1,150 @@
+
+.page-header {
+  position: relative;
+  width: 100%;
+  margin-bottom: 30px;
+}
+
+.page-header__content {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+}
+
+.page-header__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.page-header__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.6px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.page-header__eyebrow::before {
+  content: "";
+  width: 20px;
+  height: 2px;
+  border-radius: 10px;
+  background: #3b82f6;
+}
+
+.page-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.page-header__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 13px;
+}
+
+.page-header__title {
+  margin: 0;
+  color: #111827;
+  font-size: clamp(30px, 3.2vw, 36px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.15;
+}
+
+.page-header__subtitle {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: -0.1px;
+  line-height: 1.6;
+}
+
+.page-header__description {
+  max-width: 620px;
+  margin: 6px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.page-header__action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .page-header {
+    margin-bottom: 24px;
+  }
+
+  .page-header__content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .page-header__title {
+    font-size: 30px;
+  }
+
+  .page-header__action {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .page-header__eyebrow {
+    margin-bottom: 8px;
+    font-size: 10px;
+  }
+
+  .page-header__title {
+    font-size: 27px;
+    letter-spacing: -1px;
+  }
+
+  .page-header__subtitle {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .page-header__description {
+    font-size: 12px;
+  }
+
+  .page-header__icon {
+    width: 37px;
+    height: 37px;
+    border-radius: 10px;
+  }
+}

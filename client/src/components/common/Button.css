@@ -1,0 +1,72 @@
+
+.app-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  transition: var(--transition-normal);
+}
+
+.app-button--primary {
+  background: var(--gradient-primary);
+  color: #fff;
+  box-shadow: var(--shadow-blue);
+}
+
+.app-button--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 25px rgb(52 120 246 / 25%);
+}
+
+.app-button--secondary {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.app-button--secondary:hover:not(:disabled) {
+  background: #DCE8FF;
+}
+
+.app-button--outline {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-heading);
+}
+
+.app-button--outline:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+  border-color: var(--color-primary);
+}
+
+.app-button--ghost {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.app-button--ghost:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+}
+
+.app-button--full {
+  width: 100%;
+}
+
+.app-button:disabled {
+  opacity: 0.6;
+}
+
+.app-button__loader {
+  animation: button-spin 1s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

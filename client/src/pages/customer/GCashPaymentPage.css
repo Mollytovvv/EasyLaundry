@@ -1,0 +1,922 @@
+
+.gcash-payment {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px 0 40px;
+  color: #172b4d;
+}
+
+.gcash-payment * {
+  box-sizing: border-box;
+}
+
+.gcash-payment__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.gcash-payment__eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.gcash-payment__header h1,
+.gcash-payment__empty h1,
+.gcash-payment__submitted h1 {
+  margin: 0;
+  color: #142b4a;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.gcash-payment__header p {
+  margin: 8px 0 0;
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.gcash-payment__header-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.gcash-payment__steps {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 28px;
+  padding: 18px 22px;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.gcash-payment__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gcash-payment__step > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #dbe3ef;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gcash-payment__step--completed > span {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.gcash-payment__step--active > span {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.gcash-payment__step strong,
+.gcash-payment__step small {
+  display: block;
+}
+
+.gcash-payment__step strong {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gcash-payment__step small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.gcash-payment__step--active strong {
+  color: #2563eb;
+}
+
+.gcash-payment__step-line {
+  height: 1px;
+  flex: 1;
+  min-width: 18px;
+  margin: 0 18px;
+  background: #e2e8f0;
+}
+
+.gcash-payment__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  align-items: start;
+  gap: 24px;
+}
+
+.gcash-payment__main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.gcash-payment__card,
+.gcash-payment__summary {
+  border: 1px solid #e8edf5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 35, 65, 0.025);
+}
+
+.gcash-payment__card {
+  padding: 26px;
+}
+
+.gcash-payment__card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gcash-payment__card-heading h2,
+.gcash-payment__summary-heading h2 {
+  margin: 0;
+  color: #1e3453;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.gcash-payment__card-heading p,
+.gcash-payment__summary-heading p {
+  margin: 6px 0 0;
+  color: #8794a8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.gcash-payment__method {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gcash-payment__qr-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 16px 20px;
+}
+
+.gcash-payment__qr-placeholder {
+  display: flex;
+  width: 230px;
+  height: 230px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 22px;
+  border: 2px dashed #bfcee3;
+  border-radius: 15px;
+  background: #f8fbff;
+  color: #6b8dbd;
+  text-align: center;
+}
+
+.gcash-payment__qr-placeholder strong {
+  color: #345276;
+  font-size: 13px;
+}
+
+.gcash-payment__qr-placeholder span {
+  max-width: 175px;
+  color: #91a0b4;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.gcash-payment__qr-caption {
+  max-width: 360px;
+  margin: 14px 0 0;
+  color: #8794a8;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.gcash-payment__amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f5f9ff;
+  text-align: center;
+}
+
+.gcash-payment__amount > span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gcash-payment__amount > strong {
+  margin-top: 7px;
+  color: #1d4ed8;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.gcash-payment__amount p {
+  margin: 7px 0 0;
+  color: #8190a5;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.gcash-payment__instructions {
+  margin-top: 24px;
+}
+
+.gcash-payment__instructions h3 {
+  margin: 0 0 15px;
+  color: #263d5d;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.gcash-payment__instructions ol {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0;
+  padding-left: 22px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.gcash-payment__instructions li {
+  padding-left: 5px;
+}
+
+.gcash-payment__instructions li::marker {
+  color: #2563eb;
+  font-weight: 800;
+}
+
+.gcash-payment__upload-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.gcash-payment__upload-area {
+  display: flex;
+  min-height: 190px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 22px;
+  border: 1.5px dashed #cbd8e8;
+  border-radius: 12px;
+  background: #f9fbfe;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.gcash-payment__upload-area:hover {
+  border-color: #60a5fa;
+  background: #f3f8ff;
+}
+
+.gcash-payment__upload-area--selected {
+  border-color: #93c5fd;
+  background: #f5f9ff;
+}
+
+.gcash-payment__upload-icon-large {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.gcash-payment__upload-area > strong {
+  color: #334b6b;
+  font-size: 13px;
+}
+
+.gcash-payment__upload-area > span {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.gcash-payment__preview {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+}
+
+.gcash-payment__preview img {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  object-fit: cover;
+}
+
+.gcash-payment__preview-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gcash-payment__preview-info strong {
+  overflow-wrap: anywhere;
+  color: #334b6b;
+  font-size: 12px;
+}
+
+.gcash-payment__preview-info span {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.gcash-payment__remove-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #dc5555;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.gcash-payment__remove-file:hover {
+  color: #b91c1c;
+}
+
+.gcash-payment__error {
+  margin: 12px 0 0;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gcash-payment__verification-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 20px 0;
+  padding: 13px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #f5f9ff;
+  color: #3b82f6;
+}
+
+.gcash-payment__verification-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.gcash-payment__verification-notice p {
+  margin: 0;
+  color: #647b9a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.gcash-payment__secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+/* Booking summary */
+
+.gcash-payment__summary {
+  position: sticky;
+  top: 24px;
+  padding: 22px;
+}
+
+.gcash-payment__summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gcash-payment__summary-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.gcash-payment__summary-heading h2 {
+  font-size: 15px;
+}
+
+.gcash-payment__summary-heading p {
+  font-size: 10px;
+}
+
+.gcash-payment__customer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 24px;
+}
+
+.gcash-payment__customer > span,
+.gcash-payment__pickup > div > span {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.gcash-payment__customer > strong {
+  color: #334b6b;
+  font-size: 13px;
+}
+
+.gcash-payment__customer > small {
+  color: #7b8ba2;
+  font-size: 11px;
+}
+
+.gcash-payment__summary-divider {
+  height: 1px;
+  margin: 19px 0;
+  background: #edf1f6;
+}
+
+.gcash-payment__summary-items {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gcash-payment__summary-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gcash-payment__summary-item > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gcash-payment__summary-item > div strong {
+  color: #435875;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gcash-payment__summary-item > div span {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.gcash-payment__summary-item > strong {
+  flex-shrink: 0;
+  color: #334b6b;
+  font-size: 11px;
+}
+
+.gcash-payment__pickup {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.gcash-payment__pickup > strong {
+  margin-bottom: 2px;
+  color: #334b6b;
+  font-size: 12px;
+}
+
+.gcash-payment__pickup > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gcash-payment__pickup > div p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gcash-payment__total {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gcash-payment__total > span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gcash-payment__total > strong {
+  color: #1d4ed8;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.gcash-payment__payment-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #f5f9ff;
+  color: #3b82f6;
+}
+
+.gcash-payment__payment-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.gcash-payment__payment-note p {
+  margin: 0;
+  color: #647b9a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.gcash-payment__back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 20px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.gcash-payment__back-link:hover {
+  color: #2563eb;
+}
+
+/* Empty and submitted states */
+
+.gcash-payment__empty,
+.gcash-payment__submitted {
+  display: flex;
+  width: 100%;
+  max-width: 540px;
+  flex-direction: column;
+  align-items: center;
+  margin: 60px auto;
+  padding: 42px 32px;
+  border: 1px solid #e8edf5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(15, 35, 65, 0.035);
+  text-align: center;
+}
+
+.gcash-payment__empty-icon,
+.gcash-payment__submitted-icon {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  margin-bottom: 22px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.gcash-payment__empty h1,
+.gcash-payment__submitted h1 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.gcash-payment__empty > p,
+.gcash-payment__submitted > p {
+  max-width: 390px;
+  margin: 12px 0 0;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.gcash-payment__submitted-icon {
+  background: #fff7ed;
+  color: #ea8a24;
+}
+
+.gcash-payment__submitted .gcash-payment__eyebrow {
+  margin-bottom: 9px;
+  color: #d97706;
+}
+
+.gcash-payment__status {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  background: #fbfcfe;
+  text-align: left;
+}
+
+.gcash-payment__status > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.gcash-payment__status span {
+  color: #8794a8;
+  font-size: 11px;
+}
+
+.gcash-payment__status strong {
+  color: #334b6b;
+  font-size: 11px;
+  text-align: right;
+}
+
+.gcash-payment__status > div:first-child strong {
+  color: #d97706;
+}
+
+.gcash-payment__submitted-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #f5f9ff;
+  color: #2563eb;
+  text-align: left;
+}
+
+.gcash-payment__submitted-notice svg {
+  flex-shrink: 0;
+}
+
+.gcash-payment__submitted-notice p {
+  margin: 0;
+  color: #647b9a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.gcash-payment__receipt-info {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: #16a34a;
+  font-size: 11px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.gcash-payment__orders-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 24px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.gcash-payment__orders-link:hover {
+  background: #1d4ed8;
+}
+
+.gcash-payment__demo-note {
+  margin-top: 18px !important;
+  color: #9aa6b7 !important;
+  font-size: 10px !important;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .gcash-payment__layout {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 18px;
+  }
+
+  .gcash-payment__summary {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 850px) {
+  .gcash-payment__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .gcash-payment__summary {
+    position: static;
+  }
+
+  .gcash-payment__header h1 {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gcash-payment {
+    padding-top: 0;
+  }
+
+  .gcash-payment__header {
+    margin-bottom: 20px;
+  }
+
+  .gcash-payment__header h1 {
+    font-size: 23px;
+  }
+
+  .gcash-payment__header p {
+    max-width: 290px;
+    font-size: 12px;
+  }
+
+  .gcash-payment__header-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+  }
+
+  .gcash-payment__steps {
+    gap: 7px;
+    padding: 14px 10px;
+  }
+
+  .gcash-payment__step {
+    gap: 6px;
+  }
+
+  .gcash-payment__step > span {
+    width: 25px;
+    height: 25px;
+  }
+
+  .gcash-payment__step strong {
+    font-size: 10px;
+  }
+
+  .gcash-payment__step small {
+    display: none;
+  }
+
+  .gcash-payment__step-line {
+    min-width: 8px;
+    margin: 0 3px;
+  }
+
+  .gcash-payment__card {
+    padding: 19px 16px;
+    border-radius: 13px;
+  }
+
+  .gcash-payment__card-heading h2 {
+    font-size: 15px;
+  }
+
+  .gcash-payment__card-heading p {
+    font-size: 11px;
+  }
+
+  .gcash-payment__qr-placeholder {
+    width: 205px;
+    height: 205px;
+  }
+
+  .gcash-payment__amount > strong {
+    font-size: 28px;
+  }
+
+  .gcash-payment__summary {
+    padding: 19px 16px;
+  }
+
+  .gcash-payment__empty,
+  .gcash-payment__submitted {
+    margin: 30px auto;
+    padding: 30px 20px;
+  }
+
+  .gcash-payment__empty h1,
+  .gcash-payment__submitted h1 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .gcash-payment__step strong {
+    font-size: 9px;
+  }
+
+  .gcash-payment__step > span {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+  }
+
+  .gcash-payment__step-line {
+    min-width: 5px;
+  }
+}

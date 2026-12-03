@@ -1,0 +1,169 @@
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.register-form__password {
+  position: relative;
+}
+
+.register-form__password-toggle {
+  position: absolute;
+  right: 13px;
+  bottom: 13px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.register-form__password-toggle:hover {
+  color: var(--color-primary);
+}
+
+/* Validation Error */
+
+.register-form__error {
+  margin: -8px 0 0;
+  color: var(--color-danger, #DC2626);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Terms and Conditions */
+
+.register-form__terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.register-form__terms input {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.register-form__terms a {
+  color: var(--color-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.register-form__terms a:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+/* Divider */
+
+.register-form__divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+  color: #A0AEC0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.register-form__divider::before,
+.register-form__divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+/* Google Sign-In */
+
+.register-form__google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 45px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.register-form__google-button:not(:disabled) {
+  cursor: pointer;
+}
+
+.register-form__google-button:not(:disabled):hover {
+  border-color: var(--color-primary);
+  background: rgb(52 120 246 / 4%);
+}
+
+.register-form__google-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.register-form__google-button svg {
+  flex-shrink: 0;
+}
+
+/* Security Notice */
+
+.register-form__security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.register-form__security svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+/* Authentication Footer */
+
+.auth-form-footer a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .register-form {
+    gap: 17px;
+  }
+
+  .register-form__terms {
+    font-size: 10px;
+  }
+
+  .register-form__google-button {
+    min-height: 43px;
+  }
+}
