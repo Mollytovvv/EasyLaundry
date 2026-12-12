@@ -6,6 +6,7 @@ export const ROUTES = {
   LOGIN: "/login",
   REGISTER: "/register",
   FORGOT_PASSWORD: "/forgot-password",
+  RESET_PASSWORD: "/reset-password",
   VERIFY_EMAIL: "/verify-email",
 
   CUSTOMER_DASHBOARD: "/customer/dashboard",
@@ -26,6 +27,8 @@ export const ROUTES = {
   ADMIN_ORDERS: "/admin/orders",
   ADMIN_SCHEDULES: "/admin/schedules",
   ADMIN_PAYMENTS: "/admin/payments",
+  ADMIN_SETTINGS: "/admin/settings",
+  ADMIN_ACCOUNT: "/admin/account",
 } as const;
 
 export const USER_ROLES = {

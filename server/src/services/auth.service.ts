@@ -1,9 +1,9 @@
-
-import sql from "mssql/msnodesqlv8";
+import type { PoolClient } from "pg";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { OAuth2Client } from "google-auth-library";
 
-import { getDatabase } from "../config/database.js";
+import { getDatabase } from "../config/postgres.js";
 import {
   generateVerificationToken,
   hashToken,
@@ -30,18 +30,49 @@ export class AuthServiceError extends Error {
 }
 
 interface AuthUser {
-  UserId: number;
-  FullName: string;
-  Email: string;
-  PasswordHash: string | null;
-  UserRole: string;
-  AccountStatus: string;
-  AuthProvider: string;
-  IsEmailVerified: boolean;
+  userId: number;
+  fullName: string;
+  email: string;
+  passwordHash: string | null;
+  userRole: string;
+  accountStatus: string;
+  authProvider: string;
+  isEmailVerified: boolean;
+}
+
+interface GoogleAuthUser {
+  userId: number;
+  fullName: string;
+  email: string;
+  userRole: string;
+  accountStatus: string;
+  authProvider: string;
+  isEmailVerified: boolean;
+  googleSubject: string | null;
 }
 
 interface TransactionCallback<T> {
-  (transaction: sql.Transaction): Promise<T>;
+  (transaction: PoolClient): Promise<T>;
+}
+
+interface RegistrationUserRow {
+  userId: number;
+}
+
+interface VerificationTokenRow {
+  tokenId: number;
+  userId: number;
+  expiresAt: Date;
+  usedAt: Date | null;
+  email: string;
+  isEmailVerified: boolean;
+  accountStatus: string;
+}
+
+interface BasicUserRow {
+  userId: number;
+  fullName: string;
+  email: string;
 }
 
 function normalizeEmail(email: string): string {
@@ -63,31 +94,33 @@ function getJwtSecret(): string {
 async function withTransaction<T>(
   callback: TransactionCallback<T>
 ): Promise<T> {
-  const transaction = new sql.Transaction(getDatabase());
-
-  await transaction.begin();
+  const client = await getDatabase().connect();
 
   try {
-    const result = await callback(transaction);
+    await client.query("BEGIN");
 
-    await transaction.commit();
+    const result = await callback(client);
+
+    await client.query("COMMIT");
 
     return result;
   } catch (error) {
     try {
-      await transaction.rollback();
+      await client.query("ROLLBACK");
     } catch (rollbackError) {
       console.error("Transaction rollback failed:", rollbackError);
     }
 
     throw error;
+  } finally {
+    client.release();
   }
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
-  const sqlError = error as { number?: number };
+  const databaseError = error as { code?: string };
 
-  return sqlError.number === 2601 || sqlError.number === 2627;
+  return databaseError.code === "23505";
 }
 
 // =====================================================
@@ -138,16 +171,17 @@ export async function registerUser(data: {
 
   const pool = getDatabase();
 
-  const existingUser = await pool
-    .request()
-    .input("email", sql.NVarChar(254), email)
-    .query(`
-      SELECT UserId
-      FROM dbo.Users
-      WHERE Email = @email
-    `);
+  const existingUser = await pool.query(
+    `
+      SELECT "UserId"
+      FROM public."Users"
+      WHERE "Email" = $1
+      LIMIT 1;
+    `,
+    [email]
+  );
 
-  if (existingUser.recordset.length > 0) {
+  if (existingUser.rows.length > 0) {
     throw new AuthServiceError(
       "An account with this email already exists.",
       409,
@@ -168,57 +202,50 @@ export async function registerUser(data: {
 
   try {
     userId = await withTransaction(async (transaction) => {
-      const userRequest = new sql.Request(transaction);
-
-      const userResult = await userRequest
-        .input("fullName", sql.NVarChar(150), fullName)
-        .input("email", sql.NVarChar(254), email)
-        .input("phone", sql.VarChar(20), phone)
-        .input("passwordHash", sql.NVarChar(255), passwordHash)
-        .query(`
-          INSERT INTO dbo.Users (
-            FullName,
-            Email,
-            Phone,
-            PasswordHash,
-            AuthProvider,
-            UserRole,
-            AccountStatus,
-            IsEmailVerified
+      const userResult = await transaction.query<RegistrationUserRow>(
+        `
+          INSERT INTO public."Users" (
+            "FullName",
+            "Email",
+            "Phone",
+            "PasswordHash",
+            "AuthProvider",
+            "UserRole",
+            "AccountStatus",
+            "IsEmailVerified"
           )
-          OUTPUT INSERTED.UserId
           VALUES (
-            @fullName,
-            @email,
-            @phone,
-            @passwordHash,
+            $1,
+            $2,
+            $3,
+            $4,
             'Local',
             'Customer',
             'Pending Verification',
-            0
+            FALSE
           )
-        `);
+          RETURNING "UserId" AS "userId";
+        `,
+        [fullName, email, phone, passwordHash]
+      );
 
-      const newUserId = userResult.recordset[0].UserId;
+      const newUserId = Number(userResult.rows[0].userId);
 
-      const tokenRequest = new sql.Request(transaction);
-
-      await tokenRequest
-        .input("userId", sql.Int, newUserId)
-        .input("tokenHash", sql.Char(64), verification.hashedToken)
-        .input("expiresAt", sql.DateTime2, verification.expiresAt)
-        .query(`
-          INSERT INTO dbo.EmailVerificationTokens (
-            UserId,
-            TokenHash,
-            ExpiresAt
+      await transaction.query(
+        `
+          INSERT INTO public."EmailVerificationTokens" (
+            "UserId",
+            "TokenHash",
+            "ExpiresAt"
           )
-          VALUES (
-            @userId,
-            @tokenHash,
-            @expiresAt
-          )
-        `);
+          VALUES ($1, $2, $3);
+        `,
+        [
+          newUserId,
+          verification.hashedToken,
+          verification.expiresAt,
+        ]
+      );
 
       return newUserId;
     });
@@ -292,37 +319,39 @@ export async function verifyEmail(token: string) {
 
   try {
     const result = await withTransaction(async (transaction) => {
-      const request = new sql.Request(transaction);
-
       console.log("[Email Verification] Looking up token.");
 
-      const tokenResult = await request
-        .input("tokenHash", sql.Char(64), tokenHash)
-        .query(`
-          SELECT TOP (1)
-            evt.TokenId,
-            evt.UserId,
-            evt.ExpiresAt,
-            evt.UsedAt,
-            u.Email,
-            u.IsEmailVerified,
-            u.AccountStatus
-          FROM dbo.EmailVerificationTokens evt
-            WITH (UPDLOCK, ROWLOCK)
-          INNER JOIN dbo.Users u
-            WITH (UPDLOCK, ROWLOCK)
-            ON evt.UserId = u.UserId
-          WHERE evt.TokenHash = @tokenHash
-            AND evt.UsedAt IS NULL
-            AND evt.ExpiresAt > SYSUTCDATETIME()
-        `);
+      const tokenResult =
+        await transaction.query<VerificationTokenRow>(
+          `
+            SELECT
+              evt."TokenId" AS "tokenId",
+              evt."UserId" AS "userId",
+              evt."ExpiresAt" AS "expiresAt",
+              evt."UsedAt" AS "usedAt",
+              u."Email" AS "email",
+              u."IsEmailVerified" AS "isEmailVerified",
+              u."AccountStatus" AS "accountStatus"
+            FROM public."EmailVerificationTokens" evt
+            INNER JOIN public."Users" u
+              ON evt."UserId" = u."UserId"
+            WHERE
+              evt."TokenHash" = $1
+              AND evt."UsedAt" IS NULL
+              AND evt."ExpiresAt" >
+                (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+            LIMIT 1
+            FOR UPDATE OF evt, u;
+          `,
+          [tokenHash]
+        );
 
       console.log(
         "[Email Verification] Matching tokens:",
-        tokenResult.recordset.length
+        tokenResult.rows.length
       );
 
-      if (tokenResult.recordset.length === 0) {
+      if (tokenResult.rows.length === 0) {
         throw new AuthServiceError(
           "Verification link is invalid or has expired. Please request a new verification email.",
           400,
@@ -330,14 +359,14 @@ export async function verifyEmail(token: string) {
         );
       }
 
-      const verification = tokenResult.recordset[0];
+      const verification = tokenResult.rows[0];
 
       console.log(
         "[Email Verification] Found account:",
-        verification.Email
+        verification.email
       );
 
-      if (verification.IsEmailVerified) {
+      if (verification.isEmailVerified) {
         throw new AuthServiceError(
           "Email address is already verified.",
           400,
@@ -345,19 +374,19 @@ export async function verifyEmail(token: string) {
         );
       }
 
-      const updateToken = await new sql.Request(transaction)
-        .input("tokenId", sql.Int, verification.TokenId)
-        .query(`
-          UPDATE dbo.EmailVerificationTokens
-          SET UsedAt = SYSUTCDATETIME()
-          WHERE TokenId = @tokenId
-            AND UsedAt IS NULL;
+      const updateToken = await transaction.query(
+        `
+          UPDATE public."EmailVerificationTokens"
+          SET "UsedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+          WHERE
+            "TokenId" = $1
+            AND "UsedAt" IS NULL
+          RETURNING "TokenId";
+        `,
+        [verification.tokenId]
+      );
 
-          SELECT @@ROWCOUNT AS affectedRows;
-        `);
-
-      const tokenRowsUpdated =
-        updateToken.recordset[0]?.affectedRows ?? 0;
+      const tokenRowsUpdated = updateToken.rowCount ?? 0;
 
       console.log(
         "[Email Verification] Token rows updated:",
@@ -370,26 +399,26 @@ export async function verifyEmail(token: string) {
         );
       }
 
-      const updateUser = await new sql.Request(transaction)
-        .input("userId", sql.Int, verification.UserId)
-        .query(`
-          UPDATE dbo.Users
+      const updateUser = await transaction.query(
+        `
+          UPDATE public."Users"
           SET
-            IsEmailVerified = 1,
-            AccountStatus = CASE
-              WHEN AccountStatus = 'Pending Verification'
+            "IsEmailVerified" = TRUE,
+            "AccountStatus" = CASE
+              WHEN "AccountStatus" = 'Pending Verification'
                 THEN 'Active'
-              ELSE AccountStatus
+              ELSE "AccountStatus"
             END,
-            UpdatedAt = SYSUTCDATETIME()
-          WHERE UserId = @userId
-            AND IsEmailVerified = 0;
+            "UpdatedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+          WHERE
+            "UserId" = $1
+            AND "IsEmailVerified" = FALSE
+          RETURNING "UserId";
+        `,
+        [verification.userId]
+      );
 
-          SELECT @@ROWCOUNT AS affectedRows;
-        `);
-
-      const userRowsUpdated =
-        updateUser.recordset[0]?.affectedRows ?? 0;
+      const userRowsUpdated = updateUser.rowCount ?? 0;
 
       console.log(
         "[Email Verification] User rows updated:",
@@ -437,54 +466,55 @@ export async function resendVerificationEmail(email: string) {
   );
 
   const user = await withTransaction(async (transaction) => {
-    const request = new sql.Request(transaction);
+    const result = await transaction.query<BasicUserRow>(
+      `
+        SELECT
+          "UserId" AS "userId",
+          "FullName" AS "fullName",
+          "Email" AS "email"
+        FROM public."Users"
+        WHERE
+          "Email" = $1
+          AND "AuthProvider" = 'Local'
+          AND "IsEmailVerified" = FALSE
+          AND "AccountStatus" = 'Pending Verification'
+        FOR UPDATE;
+      `,
+      [email]
+    );
 
-    const result = await request
-      .input("email", sql.NVarChar(254), email)
-      .query(`
-        SELECT UserId, FullName, Email
-        FROM dbo.Users WITH (UPDLOCK, ROWLOCK)
-        WHERE Email = @email
-          AND AuthProvider = 'Local'
-          AND IsEmailVerified = 0
-          AND AccountStatus = 'Pending Verification'
-      `);
-
-    if (result.recordset.length === 0) {
+    if (result.rows.length === 0) {
       return null;
     }
 
-    const foundUser = result.recordset[0];
+    const foundUser = result.rows[0];
 
-    const invalidateRequest = new sql.Request(transaction);
+    await transaction.query(
+      `
+        UPDATE public."EmailVerificationTokens"
+        SET "UsedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        WHERE
+          "UserId" = $1
+          AND "UsedAt" IS NULL;
+      `,
+      [foundUser.userId]
+    );
 
-    await invalidateRequest
-      .input("userId", sql.Int, foundUser.UserId)
-      .query(`
-        UPDATE dbo.EmailVerificationTokens
-        SET UsedAt = SYSUTCDATETIME()
-        WHERE UserId = @userId
-          AND UsedAt IS NULL
-      `);
-
-    const insertRequest = new sql.Request(transaction);
-
-    await insertRequest
-      .input("userId", sql.Int, foundUser.UserId)
-      .input("tokenHash", sql.Char(64), verification.hashedToken)
-      .input("expiresAt", sql.DateTime2, verification.expiresAt)
-      .query(`
-        INSERT INTO dbo.EmailVerificationTokens (
-          UserId,
-          TokenHash,
-          ExpiresAt
+    await transaction.query(
+      `
+        INSERT INTO public."EmailVerificationTokens" (
+          "UserId",
+          "TokenHash",
+          "ExpiresAt"
         )
-        VALUES (
-          @userId,
-          @tokenHash,
-          @expiresAt
-        )
-      `);
+        VALUES ($1, $2, $3);
+      `,
+      [
+        foundUser.userId,
+        verification.hashedToken,
+        verification.expiresAt,
+      ]
+    );
 
     return foundUser;
   });
@@ -492,8 +522,8 @@ export async function resendVerificationEmail(email: string) {
   if (user) {
     try {
       await sendVerificationEmail({
-        email: user.Email,
-        fullName: user.FullName,
+        email: user.email,
+        fullName: user.fullName,
         token: verification.token,
       });
     } catch (error) {
@@ -509,7 +539,7 @@ export async function resendVerificationEmail(email: string) {
 }
 
 // =====================================================
-// 4. LOGIN
+// 4. LOGIN WITH EMAIL AND PASSWORD
 // =====================================================
 
 export async function loginUser(data: {
@@ -520,24 +550,24 @@ export async function loginUser(data: {
 
   const pool = getDatabase();
 
-  const result = await pool
-    .request()
-    .input("email", sql.NVarChar(254), email)
-    .query(`
+  const result = await pool.query<AuthUser>(
+    `
       SELECT
-        UserId,
-        FullName,
-        Email,
-        PasswordHash,
-        UserRole,
-        AccountStatus,
-        AuthProvider,
-        IsEmailVerified
-      FROM dbo.Users
-      WHERE Email = @email
-    `);
+        "UserId" AS "userId",
+        "FullName" AS "fullName",
+        "Email" AS "email",
+        "PasswordHash" AS "passwordHash",
+        "UserRole" AS "userRole",
+        "AccountStatus" AS "accountStatus",
+        "AuthProvider" AS "authProvider",
+        "IsEmailVerified" AS "isEmailVerified"
+      FROM public."Users"
+      WHERE "Email" = $1;
+    `,
+    [email]
+  );
 
-  if (result.recordset.length === 0) {
+  if (result.rows.length === 0) {
     throw new AuthServiceError(
       "Invalid email or password.",
       401,
@@ -545,9 +575,9 @@ export async function loginUser(data: {
     );
   }
 
-  const user: AuthUser = result.recordset[0];
+  const user = result.rows[0];
 
-  if (user.AuthProvider !== "Local" || !user.PasswordHash) {
+  if (user.authProvider !== "Local" || !user.passwordHash) {
     throw new AuthServiceError(
       "This account uses a different authentication method.",
       401,
@@ -557,7 +587,7 @@ export async function loginUser(data: {
 
   const passwordMatches = await bcrypt.compare(
     data.password,
-    user.PasswordHash
+    user.passwordHash
   );
 
   if (!passwordMatches) {
@@ -568,7 +598,7 @@ export async function loginUser(data: {
     );
   }
 
-  if (!user.IsEmailVerified) {
+  if (!user.isEmailVerified) {
     throw new AuthServiceError(
       "Please verify your email before logging in.",
       403,
@@ -576,7 +606,7 @@ export async function loginUser(data: {
     );
   }
 
-  if (user.AccountStatus !== "Active") {
+  if (user.accountStatus !== "Active") {
     throw new AuthServiceError(
       "Your account is currently inactive.",
       403,
@@ -584,20 +614,20 @@ export async function loginUser(data: {
     );
   }
 
-  await pool
-    .request()
-    .input("userId", sql.Int, user.UserId)
-    .query(`
-      UPDATE dbo.Users
-      SET LastLoginAt = SYSUTCDATETIME()
-      WHERE UserId = @userId
-    `);
+  await pool.query(
+    `
+      UPDATE public."Users"
+      SET "LastLoginAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+      WHERE "UserId" = $1;
+    `,
+    [user.userId]
+  );
 
   const accessToken = jwt.sign(
     {
-      userId: user.UserId,
-      email: user.Email,
-      role: user.UserRole,
+      userId: user.userId,
+      email: user.email,
+      role: user.userRole,
     },
     getJwtSecret(),
     {
@@ -610,16 +640,352 @@ export async function loginUser(data: {
     tokenType: "Bearer",
     expiresIn: 3600,
     user: {
-      userId: user.UserId,
-      fullName: user.FullName,
-      email: user.Email,
-      role: user.UserRole,
+      userId: user.userId,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.userRole,
     },
   };
 }
 
 // =====================================================
-// 5. FORGOT PASSWORD
+// 5. GOOGLE AUTHENTICATION
+// =====================================================
+
+async function verifyGoogleCredential(credential: string) {
+  if (!credential || typeof credential !== "string") {
+    throw new AuthServiceError(
+      "Google credential is required.",
+      400,
+      "GOOGLE_CREDENTIAL_REQUIRED"
+    );
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+
+  if (!clientId) {
+    throw new Error("GOOGLE_CLIENT_ID is not configured.");
+  }
+
+  try {
+    const googleClient = new OAuth2Client(clientId);
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (
+      !payload?.sub ||
+      !payload.email ||
+      payload.email_verified !== true
+    ) {
+      throw new AuthServiceError(
+        "Your Google account must have a verified email address.",
+        401,
+        "GOOGLE_EMAIL_NOT_VERIFIED"
+      );
+    }
+
+    const email = normalizeEmail(payload.email);
+    const fullName = payload.name?.trim() || email.split("@")[0];
+
+    if (email.length > 508 || fullName.length > 300) {
+      throw new AuthServiceError(
+        "Your Google account information is invalid.",
+        400,
+        "INVALID_GOOGLE_PROFILE"
+      );
+    }
+
+    return {
+      googleSubject: payload.sub,
+      email,
+      fullName,
+    };
+  } catch (error) {
+    if (error instanceof AuthServiceError) {
+      throw error;
+    }
+
+    throw new AuthServiceError(
+      "Google authentication failed. Please try again.",
+      401,
+      "INVALID_GOOGLE_CREDENTIAL"
+    );
+  }
+}
+
+function createGoogleAuthResponse(user: GoogleAuthUser) {
+  const accessToken = jwt.sign(
+    {
+      userId: user.userId,
+      email: user.email,
+      role: user.userRole,
+    },
+    getJwtSecret(),
+    {
+      expiresIn: 3600,
+    }
+  );
+
+  return {
+    accessToken,
+    tokenType: "Bearer",
+    expiresIn: 3600,
+    user: {
+      userId: user.userId,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.userRole,
+    },
+  };
+}
+
+// =====================================================
+// 5A. REGISTER WITH GOOGLE
+// =====================================================
+
+export async function registerWithGoogle(credential: string) {
+  const google = await verifyGoogleCredential(credential);
+
+  let user: GoogleAuthUser;
+
+  try {
+    user = await withTransaction(async (transaction) => {
+      const existingResult = await transaction.query(
+        `
+          SELECT
+            "UserId"
+          FROM public."Users"
+          WHERE
+            "GoogleSubject" = $1
+            OR "Email" = $2
+          FOR UPDATE;
+        `,
+        [google.googleSubject, google.email]
+      );
+
+      if (existingResult.rows.length > 0) {
+        throw new AuthServiceError(
+          "An account with this Google email already exists. Please sign in instead.",
+          409,
+          "GOOGLE_ACCOUNT_ALREADY_EXISTS"
+        );
+      }
+
+      const insertResult = await transaction.query<GoogleAuthUser>(
+        `
+          INSERT INTO public."Users" (
+            "FullName",
+            "Email",
+            "GoogleSubject",
+            "AuthProvider",
+            "UserRole",
+            "AccountStatus",
+            "IsEmailVerified",
+            "LastLoginAt"
+          )
+          VALUES (
+            $1,
+            $2,
+            $3,
+            'Google',
+            'Customer',
+            'Active',
+            TRUE,
+            (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+          )
+          RETURNING
+            "UserId" AS "userId",
+            "FullName" AS "fullName",
+            "Email" AS "email",
+            "UserRole" AS "userRole",
+            "AccountStatus" AS "accountStatus",
+            "AuthProvider" AS "authProvider",
+            "IsEmailVerified" AS "isEmailVerified",
+            "GoogleSubject" AS "googleSubject";
+        `,
+        [
+          google.fullName,
+          google.email,
+          google.googleSubject,
+        ]
+      );
+
+      const newUser = insertResult.rows[0];
+
+      if (!newUser) {
+        throw new Error("Failed to create Google account.");
+      }
+
+      return newUser;
+    });
+  } catch (error) {
+    if (error instanceof AuthServiceError) {
+      throw error;
+    }
+
+    if (isDuplicateKeyError(error)) {
+      throw new AuthServiceError(
+        "An account with this Google email already exists. Please sign in instead.",
+        409,
+        "GOOGLE_ACCOUNT_ALREADY_EXISTS"
+      );
+    }
+
+    throw error;
+  }
+
+  return createGoogleAuthResponse(user);
+}
+
+// =====================================================
+// 5B. LOGIN WITH GOOGLE
+// =====================================================
+
+export async function loginWithGoogle(credential: string) {
+  const google = await verifyGoogleCredential(credential);
+
+  let user: GoogleAuthUser;
+
+  try {
+    user = await withTransaction(async (transaction) => {
+      const result = await transaction.query<GoogleAuthUser>(
+        `
+          SELECT
+            "UserId" AS "userId",
+            "FullName" AS "fullName",
+            "Email" AS "email",
+            "UserRole" AS "userRole",
+            "AccountStatus" AS "accountStatus",
+            "AuthProvider" AS "authProvider",
+            "IsEmailVerified" AS "isEmailVerified",
+            "GoogleSubject" AS "googleSubject"
+          FROM public."Users"
+          WHERE
+            "GoogleSubject" = $1
+            OR "Email" = $2
+          FOR UPDATE;
+        `,
+        [google.googleSubject, google.email]
+      );
+
+      if (result.rows.length === 0) {
+        throw new AuthServiceError(
+          "No EasyLaundry account is registered with this Google email. Please create an account first.",
+          404,
+          "GOOGLE_ACCOUNT_NOT_FOUND"
+        );
+      }
+
+      if (result.rows.length > 1) {
+        throw new AuthServiceError(
+          "This Google account conflicts with an existing account. Please contact support.",
+          409,
+          "GOOGLE_ACCOUNT_CONFLICT"
+        );
+      }
+
+      const existingUser = result.rows[0];
+
+      if (normalizeEmail(existingUser.email) !== google.email) {
+        throw new AuthServiceError(
+          "This Google account is already associated with another account.",
+          409,
+          "GOOGLE_ACCOUNT_CONFLICT"
+        );
+      }
+
+      if (
+        existingUser.googleSubject &&
+        existingUser.googleSubject !== google.googleSubject
+      ) {
+        throw new AuthServiceError(
+          "This Google account is already associated with another account.",
+          409,
+          "GOOGLE_ACCOUNT_CONFLICT"
+        );
+      }
+
+      if (!existingUser.isEmailVerified) {
+        throw new AuthServiceError(
+          "Please verify your email using the verification link we sent before signing in with Google.",
+          403,
+          "EMAIL_NOT_VERIFIED"
+        );
+      }
+
+      if (existingUser.accountStatus !== "Active") {
+        throw new AuthServiceError(
+          "Your account is currently inactive.",
+          403,
+          "ACCOUNT_INACTIVE"
+        );
+      }
+
+      if (
+        existingUser.authProvider !== "Local" &&
+        existingUser.authProvider !== "Google"
+      ) {
+        throw new AuthServiceError(
+          "This account uses a different authentication method.",
+          401,
+          "INVALID_AUTH_PROVIDER"
+        );
+      }
+
+      if (
+        existingUser.authProvider === "Google" &&
+        existingUser.googleSubject !== google.googleSubject
+      ) {
+        throw new AuthServiceError(
+          "This Google account cannot be used to access this account.",
+          409,
+          "GOOGLE_ACCOUNT_CONFLICT"
+        );
+      }
+
+      await transaction.query(
+        `
+          UPDATE public."Users"
+          SET
+            "GoogleSubject" = $1,
+            "LastLoginAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'),
+            "UpdatedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+          WHERE "UserId" = $2;
+        `,
+        [google.googleSubject, existingUser.userId]
+      );
+
+      return {
+        ...existingUser,
+        googleSubject: google.googleSubject,
+      };
+    });
+  } catch (error) {
+    if (error instanceof AuthServiceError) {
+      throw error;
+    }
+
+    if (isDuplicateKeyError(error)) {
+      throw new AuthServiceError(
+        "This Google account is already associated with another account.",
+        409,
+        "GOOGLE_ACCOUNT_CONFLICT"
+      );
+    }
+
+    throw error;
+  }
+
+  return createGoogleAuthResponse(user);
+}
+
+// =====================================================
+// 6. FORGOT PASSWORD
 // =====================================================
 
 export async function forgotPassword(email: string) {
@@ -630,53 +996,54 @@ export async function forgotPassword(email: string) {
   );
 
   const user = await withTransaction(async (transaction) => {
-    const request = new sql.Request(transaction);
+    const result = await transaction.query<BasicUserRow>(
+      `
+        SELECT
+          "UserId" AS "userId",
+          "FullName" AS "fullName",
+          "Email" AS "email"
+        FROM public."Users"
+        WHERE
+          "Email" = $1
+          AND "AuthProvider" = 'Local'
+          AND "PasswordHash" IS NOT NULL
+        FOR UPDATE;
+      `,
+      [email]
+    );
 
-    const result = await request
-      .input("email", sql.NVarChar(254), email)
-      .query(`
-        SELECT UserId, FullName, Email
-        FROM dbo.Users WITH (UPDLOCK, ROWLOCK)
-        WHERE Email = @email
-          AND AuthProvider = 'Local'
-          AND PasswordHash IS NOT NULL
-      `);
-
-    if (result.recordset.length === 0) {
+    if (result.rows.length === 0) {
       return null;
     }
 
-    const foundUser = result.recordset[0];
+    const foundUser = result.rows[0];
 
-    const invalidateRequest = new sql.Request(transaction);
+    await transaction.query(
+      `
+        UPDATE public."PasswordResetTokens"
+        SET "UsedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        WHERE
+          "UserId" = $1
+          AND "UsedAt" IS NULL;
+      `,
+      [foundUser.userId]
+    );
 
-    await invalidateRequest
-      .input("userId", sql.Int, foundUser.UserId)
-      .query(`
-        UPDATE dbo.PasswordResetTokens
-        SET UsedAt = SYSUTCDATETIME()
-        WHERE UserId = @userId
-          AND UsedAt IS NULL
-      `);
-
-    const insertRequest = new sql.Request(transaction);
-
-    await insertRequest
-      .input("userId", sql.Int, foundUser.UserId)
-      .input("tokenHash", sql.Char(64), reset.hashedToken)
-      .input("expiresAt", sql.DateTime2, reset.expiresAt)
-      .query(`
-        INSERT INTO dbo.PasswordResetTokens (
-          UserId,
-          TokenHash,
-          ExpiresAt
+    await transaction.query(
+      `
+        INSERT INTO public."PasswordResetTokens" (
+          "UserId",
+          "TokenHash",
+          "ExpiresAt"
         )
-        VALUES (
-          @userId,
-          @tokenHash,
-          @expiresAt
-        )
-      `);
+        VALUES ($1, $2, $3);
+      `,
+      [
+        foundUser.userId,
+        reset.hashedToken,
+        reset.expiresAt,
+      ]
+    );
 
     return foundUser;
   });
@@ -684,8 +1051,8 @@ export async function forgotPassword(email: string) {
   if (user) {
     try {
       await sendPasswordResetEmail({
-        email: user.Email,
-        fullName: user.FullName,
+        email: user.email,
+        fullName: user.fullName,
         token: reset.token,
       });
     } catch (error) {
@@ -701,7 +1068,7 @@ export async function forgotPassword(email: string) {
 }
 
 // =====================================================
-// 6. RESET PASSWORD
+// 7. RESET PASSWORD
 // =====================================================
 
 export async function resetPassword(data: {
@@ -732,26 +1099,27 @@ export async function resetPassword(data: {
   );
 
   return withTransaction(async (transaction) => {
-    const request = new sql.Request(transaction);
+    const result = await transaction.query(
+      `
+        SELECT
+          prt."TokenId" AS "tokenId",
+          prt."UserId" AS "userId"
+        FROM public."PasswordResetTokens" prt
+        INNER JOIN public."Users" u
+          ON prt."UserId" = u."UserId"
+        WHERE
+          prt."TokenHash" = $1
+          AND prt."UsedAt" IS NULL
+          AND prt."ExpiresAt" >
+            (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+          AND u."AuthProvider" = 'Local'
+        LIMIT 1
+        FOR UPDATE OF prt, u;
+      `,
+      [tokenHash]
+    );
 
-    const result = await request
-      .input("tokenHash", sql.Char(64), tokenHash)
-      .query(`
-        SELECT TOP (1)
-          prt.TokenId,
-          prt.UserId
-        FROM dbo.PasswordResetTokens prt
-          WITH (UPDLOCK, ROWLOCK)
-        INNER JOIN dbo.Users u
-          WITH (UPDLOCK, ROWLOCK)
-          ON prt.UserId = u.UserId
-        WHERE prt.TokenHash = @tokenHash
-          AND prt.UsedAt IS NULL
-          AND prt.ExpiresAt > SYSUTCDATETIME()
-          AND u.AuthProvider = 'Local'
-      `);
-
-    if (result.recordset.length === 0) {
+    if (result.rows.length === 0) {
       throw new AuthServiceError(
         "Password reset link is invalid or has expired.",
         400,
@@ -759,31 +1127,32 @@ export async function resetPassword(data: {
       );
     }
 
-    const resetToken = result.recordset[0];
+    const resetToken = result.rows[0] as {
+      tokenId: number;
+      userId: number;
+    };
 
-    const updateUser = new sql.Request(transaction);
-
-    await updateUser
-      .input("userId", sql.Int, resetToken.UserId)
-      .input("passwordHash", sql.NVarChar(255), passwordHash)
-      .query(`
-        UPDATE dbo.Users
+    await transaction.query(
+      `
+        UPDATE public."Users"
         SET
-          PasswordHash = @passwordHash,
-          UpdatedAt = SYSUTCDATETIME()
-        WHERE UserId = @userId
-      `);
+          "PasswordHash" = $1,
+          "UpdatedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        WHERE "UserId" = $2;
+      `,
+      [passwordHash, resetToken.userId]
+    );
 
-    const invalidateTokens = new sql.Request(transaction);
-
-    await invalidateTokens
-      .input("userId", sql.Int, resetToken.UserId)
-      .query(`
-        UPDATE dbo.PasswordResetTokens
-        SET UsedAt = SYSUTCDATETIME()
-        WHERE UserId = @userId
-          AND UsedAt IS NULL
-      `);
+    await transaction.query(
+      `
+        UPDATE public."PasswordResetTokens"
+        SET "UsedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        WHERE
+          "UserId" = $1
+          AND "UsedAt" IS NULL;
+      `,
+      [resetToken.userId]
+    );
 
     return {
       success: true,

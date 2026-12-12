@@ -8,6 +8,8 @@ import {
   verifyEmail,
   resendVerificationEmail,
   loginUser,
+  loginWithGoogle,
+  registerWithGoogle,
   forgotPassword,
   resetPassword,
 } from "../services/auth.service.js";
@@ -63,6 +65,20 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required."),
 });
 
+const googleLoginSchema = z.object({
+  credential: z
+    .string()
+    .min(1, "Google credential is required.")
+    .max(10000, "Google credential is invalid."),
+});
+
+const googleRegisterSchema = z.object({
+  credential: z
+    .string()
+    .min(1, "Google credential is required.")
+    .max(10000, "Google credential is invalid."),
+});
+
 const forgotPasswordSchema = z.object({
   email: emailSchema,
 });
@@ -115,6 +131,32 @@ function handleError(error: unknown, res: Response): void {
   res.status(500).json({
     success: false,
     message: "An unexpected server error occurred.",
+  });
+}
+
+// --------------------------------------------------
+// Current User
+// GET /api/auth/me
+// --------------------------------------------------
+
+export async function getCurrentUser(
+  req: Request,
+  res: Response
+): Promise<void> {
+  if (!req.auth) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication is required.",
+    });
+    return;
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Authenticated user retrieved successfully.",
+    data: {
+      user: req.auth,
+    },
   });
 }
 
@@ -231,6 +273,78 @@ export async function login(
       message: "Login successful.",
       data: {
         accessToken: result.accessToken,
+        tokenType: result.tokenType,
+        expiresIn: result.expiresIn,
+        user: result.user,
+      },
+    });
+  } catch (error) {
+    handleError(error, res);
+  }
+}
+
+// --------------------------------------------------
+// Google Login
+// POST /api/auth/google
+// --------------------------------------------------
+
+export async function googleLogin(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const data = validateRequest(
+      googleLoginSchema,
+      req.body,
+      res
+    );
+
+    if (!data) return;
+
+    const result = await loginWithGoogle(data.credential);
+
+    res.status(200).json({
+      success: true,
+      message: "Google login successful.",
+      data: {
+        accessToken: result.accessToken,
+        tokenType: result.tokenType,
+        expiresIn: result.expiresIn,
+        user: result.user,
+      },
+    });
+  } catch (error) {
+    handleError(error, res);
+  }
+}
+
+// --------------------------------------------------
+// Google Register
+// POST /api/auth/google/register
+// --------------------------------------------------
+
+export async function googleRegister(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const data = validateRequest(
+      googleRegisterSchema,
+      req.body,
+      res
+    );
+
+    if (!data) return;
+
+    const result = await registerWithGoogle(data.credential);
+
+    res.status(201).json({
+      success: true,
+      message: "Google account registered successfully.",
+      data: {
+        accessToken: result.accessToken,
+        tokenType: result.tokenType,
+        expiresIn: result.expiresIn,
         user: result.user,
       },
     });

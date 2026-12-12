@@ -1,13 +1,11 @@
 
 import { Outlet } from "react-router-dom";
 
-import Sidebar from "../components/navigation/Sidebar";
-import Topbar from "../components/navigation/Topbar";
-import MobileNavigation from "../components/navigation/MobileNavigation";
-import PageTransition from "../components/motion/PageTransition";
-
-import "./CustomerLayout.css";
-
+import Sidebar from "../shared/navigation/Sidebar";
+import Topbar from "../shared/navigation/Topbar";
+import MobileNavigation from "../shared/navigation/MobileNavigation";
+import PageTransition from "../shared/motion/PageTransition";
+import "../styles/user/CustomerLayout.css";
 function CustomerLayout() {
   return (
     <div className="customer-layout">

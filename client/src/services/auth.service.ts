@@ -1,3 +1,4 @@
+
 import api from "./api";
 
 export interface ApiResponse<T = unknown> {
@@ -18,6 +19,10 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface GoogleLoginPayload {
+  credential: string;
+}
+
 export interface ResetPasswordPayload {
   token: string;
   password: string;
@@ -34,6 +39,10 @@ export interface LoginResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
+  user: AuthUser;
+}
+
+export interface CurrentUserResponse {
   user: AuthUser;
 }
 
@@ -72,6 +81,34 @@ export async function loginUser(
   payload: LoginPayload
 ): Promise<ApiResponse<LoginResponse>> {
   const response = await api.post("/auth/login", payload);
+  return response.data;
+}
+
+// Google login
+export async function loginWithGoogle(
+  payload: GoogleLoginPayload
+): Promise<ApiResponse<LoginResponse>> {
+  const response = await api.post("/auth/google", payload);
+  return response.data;
+}
+
+// Google registration
+export async function registerWithGoogle(
+  payload: GoogleLoginPayload
+): Promise<ApiResponse<LoginResponse>> {
+  const response = await api.post(
+    "/auth/google/register",
+    payload
+  );
+
+  return response.data;
+}
+
+// Get authenticated user
+export async function getCurrentUser(): Promise<
+  ApiResponse<CurrentUserResponse>
+> {
+  const response = await api.get("/auth/me");
   return response.data;
 }
 

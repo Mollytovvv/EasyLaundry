@@ -1,13 +1,11 @@
 
 import { Outlet } from "react-router-dom";
 
-import AdminSidebar from "../components/navigation/AdminSidebar";
-import AdminTopbar from "../components/navigation/AdminTopbar";
-import AdminMobileNavigation from "../components/navigation/AdminMobileNavigation";
-import PageTransition from "../components/motion/PageTransition";
-
-import "./AdminLayout.css";
-
+import AdminSidebar from "../admin/navigation/AdminSidebar";
+import AdminTopbar from "../admin/navigation/AdminTopbar";
+import AdminMobileNavigation from "../admin/navigation/AdminMobileNavigation";
+import PageTransition from "../shared/motion/PageTransition";
+import "../styles/admin/AdminLayout.css";
 function AdminLayout() {
   return (
     <div className="admin-layout">

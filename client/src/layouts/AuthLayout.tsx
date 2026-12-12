@@ -1,8 +1,7 @@
 
 import type { ReactNode } from "react";
 import { Droplets, Sparkles, ShieldCheck, Clock3 } from "lucide-react";
-import "./AuthLayout.css";
-
+import "../styles/user/AuthLayout.css";
 interface AuthLayoutProps {
   title: string;
   description: string;
