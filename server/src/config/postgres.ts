@@ -9,6 +9,10 @@ const port = Number(process.env.DB_PORT || 5432);
 const database = process.env.DB_NAME;
 const user = process.env.DB_USER;
 const password = process.env.DB_PASSWORD;
+const sslEnabled = process.env.DB_SSL === "true";
+
+console.log("[PostgreSQL] SSL enabled:", sslEnabled);
+console.log("[PostgreSQL] Host configured:", host);
 
 if (!database || !user || !password) {
   throw new Error(
@@ -33,6 +37,9 @@ export async function connectDatabase(): Promise<Pool> {
     database,
     user,
     password,
+    ssl: sslEnabled
+      ? { rejectUnauthorized: true }
+      : undefined,
     max: 10,
     min: 0,
     idleTimeoutMillis: 30000,
