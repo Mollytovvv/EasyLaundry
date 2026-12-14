@@ -20,6 +20,7 @@ import {
 
 import { ROUTES } from "../../utils/constants";
 import "../../styles/user/OrderDetailsPage.css";
+
 function formatDate(dateValue: string | Date | null | undefined): string {
   if (!dateValue) return "Not available";
 
@@ -73,6 +74,7 @@ function getStatusClass(status: string): string {
       return "order-details-status--awaiting-payment";
     case "Processing":
       return "order-details-status--processing";
+    case "Ready for Pickup":
     case "Ready for Delivery":
       return "order-details-status--ready-for-delivery";
     case "Completed":
@@ -92,6 +94,7 @@ function getProgress(status: string): number {
       return 25;
     case "Processing":
       return 55;
+    case "Ready for Pickup":
     case "Ready for Delivery":
       return 85;
     case "Completed":
@@ -134,10 +137,11 @@ function OrderDetailsPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadOrderDetails() {
-      setIsLoading(true);
-      setErrorMessage("");
-      setOrder(null);
+    async function loadOrderDetails(showLoading = false) {
+      if (showLoading) {
+        setIsLoading(true);
+        setErrorMessage("");
+      }
 
       const numericOrderId = Number(orderId);
 
@@ -160,6 +164,7 @@ function OrderDetailsPage() {
 
         if (!result || Number(result.orderId) !== numericOrderId) {
           setErrorMessage("The requested order could not be found.");
+          setOrder(null);
           return;
         }
 
@@ -170,6 +175,8 @@ function OrderDetailsPage() {
             ? result.statusHistory
             : [],
         });
+
+        setErrorMessage("");
       } catch (error) {
         console.error("Order details loading failed:", error);
 
@@ -177,16 +184,30 @@ function OrderDetailsPage() {
           setErrorMessage(getErrorMessage(error));
         }
       } finally {
-        if (active) {
+        if (active && showLoading) {
           setIsLoading(false);
         }
       }
     }
 
-    void loadOrderDetails();
+    const handleOrderUpdate = () => {
+      void loadOrderDetails();
+    };
+
+    void loadOrderDetails(true);
+
+    window.addEventListener(
+      "easylaundry:order-updated",
+      handleOrderUpdate
+    );
 
     return () => {
       active = false;
+
+      window.removeEventListener(
+        "easylaundry:order-updated",
+        handleOrderUpdate
+      );
     };
   }, [orderId]);
 

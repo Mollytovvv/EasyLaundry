@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -24,6 +24,7 @@ import {
 } from "../../services/customer.service";
 import { ROUTES } from "../../utils/constants";
 import "../../styles/user/CustomerDashboardPage.css";
+
 const MotionLink = motion.create(Link);
 
 const containerVariants = {
@@ -55,7 +56,7 @@ const orderStages = [
   "Received",
   "Confirmed",
   "Processing",
-  "Ready for Delivery",
+  "Ready",
 ];
 
 function getOrderStage(status: string): number {
@@ -66,10 +67,10 @@ function getOrderStage(status: string): number {
       return 1;
     case "Processing":
       return 2;
+    case "Ready for Pickup":
     case "Ready for Delivery":
-      return 3;
     case "Completed":
-      return 4;
+      return 3;
     default:
       return 0;
   }
@@ -114,13 +115,17 @@ function getPickupDateParts(value: string) {
   return {
     month: new Intl.DateTimeFormat("en-PH", {
       month: "short",
-    }).format(date).toUpperCase(),
+    })
+      .format(date)
+      .toUpperCase(),
     day: new Intl.DateTimeFormat("en-PH", {
       day: "2-digit",
     }).format(date),
     weekday: new Intl.DateTimeFormat("en-PH", {
       weekday: "short",
-    }).format(date).toUpperCase(),
+    })
+      .format(date)
+      .toUpperCase(),
   };
 }
 
@@ -128,11 +133,15 @@ function getStatusClass(status: string): string {
   switch (status) {
     case "Completed":
       return "order-status-text--success";
+
+    case "Ready for Pickup":
     case "Ready for Delivery":
       return "order-status-text--ready";
+
     case "Cancelled":
     case "Rejected":
       return "order-status-text--processing";
+
     default:
       return "order-status-text--processing";
   }
@@ -147,10 +156,44 @@ function CustomerDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Fetch dashboard data.
+  // Initial loads show the loading state; real-time refreshes do not
+  // unnecessarily hide the existing dashboard.
+  const loadDashboard = useCallback(
+    async (showLoading = false) => {
+      if (!isAuthenticated || authLoading) return;
+
+      if (showLoading) {
+        setIsLoading(true);
+      }
+
+      try {
+        const data = await getCustomerDashboard();
+
+        setDashboard(data);
+        setError(null);
+      } catch (err) {
+        console.error("Failed to load customer dashboard:", err);
+
+        // Preserve the currently displayed dashboard if a background
+        // refresh fails. Show the error only when no data is available.
+        if (!dashboard) {
+          setError(
+            "We couldn't load your dashboard information. Please try again."
+          );
+        }
+      } finally {
+        if (showLoading) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [authLoading, isAuthenticated, dashboard]
+  );
+
+  // Initial dashboard load and authentication handling.
   useEffect(() => {
-    if (authLoading) {
-      return;
-    }
+    if (authLoading) return;
 
     if (!isAuthenticated) {
       setDashboard(null);
@@ -158,39 +201,30 @@ function CustomerDashboardPage() {
       return;
     }
 
-    let isMounted = true;
+    void loadDashboard(true);
+  }, [authLoading, isAuthenticated, loadDashboard]);
 
-    async function loadDashboard() {
-      try {
-        setIsLoading(true);
-        setError(null);
+  // Refresh dashboard data when the notification socket reports
+  // that an order-related notification has arrived.
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
 
-        const data = await getCustomerDashboard();
+    const handleOrderUpdated = () => {
+      void loadDashboard(false);
+    };
 
-        if (isMounted) {
-          setDashboard(data);
-        }
-      } catch (err) {
-        console.error("Failed to load customer dashboard:", err);
-
-        if (isMounted) {
-          setError(
-            "We couldn't load your dashboard information. Please try again."
-          );
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    void loadDashboard();
+    window.addEventListener(
+      "easylaundry:order-updated",
+      handleOrderUpdated
+    );
 
     return () => {
-      isMounted = false;
+      window.removeEventListener(
+        "easylaundry:order-updated",
+        handleOrderUpdated
+      );
     };
-  }, [authLoading, isAuthenticated]);
+  }, [authLoading, isAuthenticated, loadDashboard]);
 
   const stats = [
     {
@@ -232,7 +266,13 @@ function CustomerDashboardPage() {
     : 0;
 
   const progressWidth = activeOrder
-    ? `${(activeOrderStage / (orderStages.length - 1)) * 100}%`
+    ? `${Math.min(
+        100,
+        Math.max(
+          0,
+          (activeOrderStage / (orderStages.length - 1)) * 100
+        )
+      )}%`
     : "0%";
 
   const pickupDate = upcomingPickup
@@ -295,7 +335,7 @@ function CustomerDashboardPage() {
           <p>{error}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => void loadDashboard(true)}
           >
             Try again
           </button>
@@ -404,12 +444,10 @@ function CustomerDashboardPage() {
 
                       <div className="active-order-card__progress-track">
                         <motion.span
-                          initial={{ width: 0 }}
-                          whileInView={{ width: progressWidth }}
-                          viewport={{ once: true }}
+                          initial={false}
+                          animate={{ width: progressWidth }}
                           transition={{
-                            duration: 1,
-                            delay: 0.25,
+                            duration: 0.8,
                             ease: [0.22, 1, 0.36, 1],
                           }}
                         />
@@ -418,10 +456,14 @@ function CustomerDashboardPage() {
 
                     <div className="active-order-card__steps">
                       {orderStages.map((stage, index) => {
-                        const isDone = activeOrderStage > index;
+                        const isCompleted =
+                          activeOrder.orderStatus === "Completed";
+
+                        const isDone =
+                          isCompleted || activeOrderStage > index;
+
                         const isCurrent =
-                          activeOrderStage === index &&
-                          activeOrder.orderStatus !== "Completed";
+                          activeOrderStage === index && !isCompleted;
 
                         return (
                           <div
@@ -445,6 +487,7 @@ function CustomerDashboardPage() {
                                 <Package size={15} />
                               )}
                             </span>
+
                             <small>{stage}</small>
                           </div>
                         );
@@ -524,7 +567,8 @@ function CustomerDashboardPage() {
                       const Icon =
                         order.orderStatus === "Completed"
                           ? CheckCircle2
-                          : order.orderStatus === "Ready for Delivery"
+                          : order.orderStatus === "Ready for Pickup" ||
+                              order.orderStatus === "Ready for Delivery"
                             ? Package
                             : WashingMachine;
 

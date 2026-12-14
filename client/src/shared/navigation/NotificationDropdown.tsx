@@ -14,6 +14,7 @@ import {
   type NotificationRecord,
 } from "../../services/notification.service";
 import "../../styles/user/NotificationDropdown.css";
+
 interface NotificationDropdownProps {
   role: "admin" | "customer";
 }
@@ -93,6 +94,11 @@ function NotificationDropdown({ role }: NotificationDropdownProps) {
     socket.on("notification:new", (_event: NewNotificationEvent) => {
       // Retrieve the complete persisted notification through the API.
       void refreshNotifications();
+
+      // Notify customer pages that order information may have changed.
+      if (role === "customer") {
+        window.dispatchEvent(new Event("easylaundry:order-updated"));
+      }
     });
 
     socket.on("connect_error", (socketError) => {
@@ -113,6 +119,7 @@ function NotificationDropdown({ role }: NotificationDropdownProps) {
     isAuthenticated,
     isAuthLoading,
     refreshNotifications,
+    role,
   ]);
 
   // Load notifications when the authenticated dropdown is opened.
