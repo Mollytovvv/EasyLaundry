@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -153,6 +153,8 @@ function CustomerDashboardPage() {
   const [dashboard, setDashboard] = useState<CustomerDashboard | null>(
     null
   );
+
+  const dashboardRef = useRef<CustomerDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -170,14 +172,15 @@ function CustomerDashboardPage() {
       try {
         const data = await getCustomerDashboard();
 
-        setDashboard(data);
-        setError(null);
+      dashboardRef.current = data;
+      setDashboard(data);
+      setError(null);
       } catch (err) {
         console.error("Failed to load customer dashboard:", err);
 
         // Preserve the currently displayed dashboard if a background
         // refresh fails. Show the error only when no data is available.
-        if (!dashboard) {
+        if (!dashboardRef.current) {
           setError(
             "We couldn't load your dashboard information. Please try again."
           );
@@ -188,7 +191,7 @@ function CustomerDashboardPage() {
         }
       }
     },
-    [authLoading, isAuthenticated, dashboard]
+    [authLoading, isAuthenticated]
   );
 
   // Initial dashboard load and authentication handling.
@@ -196,6 +199,7 @@ function CustomerDashboardPage() {
     if (authLoading) return;
 
     if (!isAuthenticated) {
+      dashboardRef.current = null;
       setDashboard(null);
       setIsLoading(false);
       return;
