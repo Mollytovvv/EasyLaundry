@@ -17,6 +17,7 @@ import adminOrderRoutes from "./routes/admin-order.routes.js";
 import adminUserRoutes from "./routes/admin-user.routes.js";
 import adminScheduleRoutes from "./routes/admin-schedule.routes.js";
 import adminSettingsRoutes from "./routes/admin-settings.routes.js";
+import adminSearchRoutes from "./routes/admin-search.routes.js";
 
 import notificationRoutes from "./routes/notification.routes.js";
 
@@ -102,6 +103,7 @@ app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/schedules", adminScheduleRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
+app.use("/api/admin/search", adminSearchRoutes);
 
 // --------------------------------------------------
 // Notification Routes
