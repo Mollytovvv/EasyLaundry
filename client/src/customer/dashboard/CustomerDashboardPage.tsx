@@ -507,7 +507,7 @@ function CustomerDashboardPage() {
                       </div>
 
                       <MotionLink
-                        to={`/customer/orders/${activeOrder.orderNumber}`}
+                        to={`/customer/orders/${activeOrder.orderId}`}
                         whileHover={{ x: 3 }}
                         whileTap={{ scale: 0.97 }}
                       >
@@ -578,7 +578,7 @@ function CustomerDashboardPage() {
 
                       return (
                         <MotionLink
-                          to={`/customer/orders/${order.orderNumber}`}
+                          to={`/customer/orders/${order.orderId}`}
                           className="recent-order"
                           key={order.orderId}
                           variants={itemVariants}
@@ -764,7 +764,7 @@ function CustomerDashboardPage() {
                     </div>
 
                     <MotionLink
-                      to={`/customer/orders/${upcomingPickup.orderNumber}`}
+                      to={`/customer/orders/${upcomingPickup.orderId}`}
                       className="dashboard-pickup-card__link"
                       whileHover={{ x: 3 }}
                       whileTap={{ scale: 0.98 }}
